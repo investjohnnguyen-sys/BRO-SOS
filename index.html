@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><title>BRO SOS</title>
+<style>
+:root{--bg:#0f1317;--sf:#181e25;--ln:#262e38;--tx:#e9edf2;--mu:#8793a3;--ac:#5aa0ff;--me:#1f3a5f}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#app{height:100%;max-width:640px;margin:auto;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--ln)}
+header b{flex:1;font-size:18px}header span{color:var(--mu);font-size:14px}
+main{flex:1;overflow:auto;padding:8px 0}
+nav{display:flex;border-top:1px solid var(--ln)}
+nav button{flex:1;padding:14px;background:none;border:0;color:var(--mu);font:inherit}
+nav button.on{color:var(--ac);font-weight:600}
+.row{padding:13px 16px;border-bottom:1px solid var(--ln);cursor:pointer}.row small{display:block;color:var(--mu)}
+.empty{color:var(--mu);text-align:center;padding:40px 20px}
+form,.box{padding:16px;display:flex;flex-direction:column;gap:10px}
+input,button.b{font:inherit;padding:12px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);color:var(--tx)}
+button.b{background:var(--ac);color:#06101f;border:0;font-weight:600}
+button.g{background:none;border:0;color:var(--ac);font:inherit;padding:8px}
+.err{color:#ff7b7b;min-height:1.2em;font-size:14px}
+.msgs{display:flex;flex-direction:column;gap:6px;padding:12px 16px}
+.m{max-width:80%;padding:8px 12px;border-radius:12px;background:var(--sf);align-self:flex-start;word-break:break-word}
+.m.me{background:var(--me);align-self:flex-end}.m small{display:block;color:var(--mu);font-size:12px}
+.m.red{background:#4a1a1a;border:1px solid #ff6b6b}
+.send{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--ln)}.send input{flex:1}
+label.ck{display:flex;gap:10px;align-items:center;padding:6px 0}
+i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3a4452;margin-right:9px}i.on{background:#3ddc84}
+.tg{color:#ffb454;margin-left:6px}
+.al{background:#4a1a1a;border-bottom:1px solid #ff6b6b;padding:10px 16px;font-size:14px}.al a{color:#ffb4b4}
+</style></head><body><div id="app"></div>
+<script type="module">
+/* ====== DÁN CẤU HÌNH FIREBASE (chỉ một dự án) VÀO DÒNG DƯỚI ====== */
+const CFG = { apiKey: "AIzaSyDNm3Pqg8BYXja6F-Us7hX6GHp-1IKagG8", authDomain: "bro-sos.firebaseapp.com", projectId: "bro-sos", storageBucket: "bro-sos.firebasestorage.app", messagingSenderId: "481449227568", appId: "1:481449227568:web:a964e930da7d886d8f44f5" };
+const VAPID = "dán khóa Web Push (VAPID) vào đây";
+/* ================================================================= */
+const G="https://www.gstatic.com/firebasejs/10.12.2/firebase-";
+const {initializeApp}=await import(G+"app.js");
+const {getAuth,signInWithEmailAndPassword:si,createUserWithEmailAndPassword:cu,signOut,setPersistence,inMemoryPersistence}=await import(G+"auth.js");
+const {getFirestore,doc,setDoc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,collection,query,where,orderBy,onSnapshot}=await import(G+"firestore.js");
+const aA=getAuth(initializeApp(CFG)),dA=getFirestore(aA.app);
+await setPersistence(aA,inMemoryPersistence);   // mỗi lần mở app đều phải nhập lại mật khẩu
+const $=s=>document.querySelector(s),R=$("#app");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const SF=["","-sos","-3"],em=(u,k=0)=>u.toLowerCase().replace(/[^a-z0-9]/g,"")+SF[k]+"@bro.app";
+let U,mode=0,tab="c",off=null,offA=null,SES=[],HID=[],hbT;
+const vis=t=>mode===1||SES.some((w,i)=>t>=w.s&&(i===SES.length-1||t<=w.e+25000));
+
+/* ---------- Đăng nhập / đăng ký ---------- */
+async function login(u,p){for(const k of[0,1,2])try{await si(aA,em(u,k),p);return k+1}catch(e){}return 0}
+async function logout(){clearInterval(hbT);try{await setDoc(doc(dA,"pres",U.uid),{on:false},{merge:true})}catch(e){}
+  sessionStorage.clear();await signOut(aA);location.reload()}
+function loginView(msg=""){
+  R.innerHTML=`<div style="margin:auto 0"><form id=f><h2 style="margin:0">BRO SOS</h2>
+  <input name=u placeholder="Tên đăng nhập" autocapitalize=off autocomplete=username>
+  <input name=p type=password placeholder="Mật khẩu" autocomplete=current-password>
+  <div class=err>${msg}</div><button class=b>Đăng nhập</button><button type=button class=g id=r>Tạo tài khoản mới</button></form></div>`;
+  $("#r").onclick=()=>regView();
+  $("#f").onsubmit=async e=>{e.preventDefault();const f=e.target;mode=await login(f.u.value.trim(),f.p.value);
+    if(mode){sessionStorage.live=1;enter(true)}else loginView("Sai tên đăng nhập hoặc mật khẩu.")};
+}
+function regView(msg=""){
+  R.innerHTML=`<div style="overflow:auto"><form id=f><h2 style="margin:0">Tạo tài khoản</h2>
+  <input name=n placeholder="Tên hiển thị"><input name=u placeholder="Tên đăng nhập (chữ thường, không dấu)" autocapitalize=off>
+  <input name=c placeholder="Mã mời"><input name=a type=password placeholder="Mật khẩu 1 (dùng hằng ngày)">
+  <input name=b type=password placeholder="Mật khẩu 2 (BRO SOS)"><input name=d type=password placeholder="Mật khẩu 3 (bị kiểm tra)">
+  <div class=err>${msg}</div><button class=b>Tạo tài khoản</button><button type=button class=g id=x>Quay lại</button></form></div>`;
+  $("#x").onclick=()=>loginView();
+  $("#f").onsubmit=async e=>{e.preventDefault();const f=e.target,n=f.n.value.trim(),u=f.u.value.trim().toLowerCase(),c=f.c.value.trim(),P=[f.a.value,f.b.value,f.d.value];
+    if(!n||!/^[a-z0-9]{3,}$/.test(u))return regView("Tên đăng nhập: ít nhất 3 ký tự chữ thường hoặc số.");
+    if(P.some(p=>p.length<6))return regView("Mỗi mật khẩu cần ít nhất 6 ký tự.");
+    if(new Set(P).size<3)return regView("Ba mật khẩu phải khác nhau.");
+    try{
+      const x=await cu(aA,em(u),P[0]),uid=x.user.uid;
+      try{await setDoc(doc(dA,"reg",uid),{code:c});await setDoc(doc(dA,"users",uid),{name:n,u,hide:[]})}
+      catch(err){await x.user.delete();return regView("Mã mời không đúng.")}
+      await signOut(aA);
+      for(const k of[1,2]){const y=await cu(aA,em(u,k),P[k]);await setDoc(doc(dA,"alias",y.user.uid),{owner:uid,k:k+1});await signOut(aA)}
+      mode=await login(u,P[0]);sessionStorage.live=1;enter(true);
+    }catch(err){regView("Không tạo được: tên đăng nhập có thể đã được dùng.")}};
+}
+
+/* ---------- Vào ứng dụng ---------- */
+async function enter(fresh){
+  let o=aA.currentUser.uid;
+  if(mode>1)o=(await getDoc(doc(dA,"alias",o))).data().owner;
+  const s=await getDoc(doc(dA,"users",o));U={uid:o,name:s.data().name};HID=s.data().hide||[];
+  await hb(fresh);hbT=setInterval(()=>hb(false),20000);
+  if(mode===2&&fresh)try{await wipe()}catch(e){}   // xóa ngầm, không hiện gì
+  shell();
+}
+async function hb(fresh){            // trạng thái online + các phiên của MK2/MK3
+  const r=doc(dA,"pres",U.uid),n=Date.now(),s=await getDoc(r);let ses=s.exists()?s.data().ses||[]:[];
+  if(mode>1){if(fresh||!ses.length)ses.push({s:n,e:n});else ses[ses.length-1].e=n;ses=ses.slice(-30)}
+  SES=ses;await setDoc(r,{on:true,mode,seen:n,ses});
+}
+async function wipe(){               // MK2: xóa hội thoại có người dùng, báo cho người bị ảnh hưởng
+  const cs=await getDocs(query(collection(dA,"chats"),where("members","array-contains",U.uid))),to=new Set();
+  for(const c of cs.docs){c.data().members.forEach(m=>m!==U.uid&&to.add(m));
+    const ms=await getDocs(collection(dA,"chats",c.id,"messages"));
+    await Promise.all(ms.docs.map(d=>deleteDoc(d.ref)));await deleteDoc(c.ref)}
+  if(!to.size)return;let g={};
+  try{if((await navigator.permissions.query({name:"geolocation"})).state==="granted")
+    g=await new Promise(r=>navigator.geolocation.getCurrentPosition(p=>r({lat:p.coords.latitude,lng:p.coords.longitude}),()=>r({}),{timeout:4000}))}catch(e){}
+  await addDoc(collection(dA,"alerts"),{to:[...to],by:U.uid,name:U.name,t:Date.now(),exp:new Date(Date.now()+72*36e5),...g});
+}
+function shell(){
+  R.innerHTML=`<div id=al></div><header><b>BRO SOS</b><span>${esc(U.name)}</span></header><main id=m></main>
+  <nav><button data-t=c>Trò chuyện</button><button data-t=d>Danh bạ</button><button data-t=s>Cài đặt</button></nav>`;
+  R.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;show()});
+  offA&&offA();offA=null;
+  if(mode===1)offA=onSnapshot(query(collection(dA,"alerts"),where("to","array-contains",U.uid)),s=>{
+    $("#al").innerHTML=s.docs.map(d=>d.data()).filter(x=>x.exp.toMillis()>Date.now()).map(x=>
+      `<div class=al><b>BRO SOS</b> kích hoạt từ tài khoản ${esc(x.name)}, ${new Date(x.t).toLocaleString("vi-VN")}${x.lat?` · <a target=_blank href="https://maps.google.com/?q=${x.lat},${x.lng}">Vị trí</a>`:""}<br>God bless us!</div>`).join("")});
+  show();
+}
+function show(){
+  off&&off();off=null;
+  R.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
+  const m=$("#m");
+  if(tab==="s")return settings(m);
+  tab==="d"?contacts(m):chats(m);
+}
+async function settings(m){
+  const s=await getDocs(collection(dA,"users"));
+  m.innerHTML=`<div class=box>${mode===1?`<b>Ẩn khỏi danh bạ khi dùng MK2/MK3</b>`+s.docs.filter(d=>d.id!==U.uid).map(d=>`<label class=ck><input type=checkbox value="${d.id}" ${HID.includes(d.id)?"checked":""}>${esc(d.data().name)}</label>`).join("")+`<button class=b id=sv>Lưu</button>`:""}${mode===1?`<button class=b id=pn>Bật thông báo trên máy này</button>`:""}<button class=b id=lo>Đăng xuất</button></div>`;
+  $("#lo").onclick=logout;
+  if(mode===1)$("#pn").onclick=async e=>{e.target.textContent=(await push())?"Đã bật thông báo":"Không bật được, thử lại"};
+  if(mode===1)$("#sv").onclick=async()=>{HID=[...m.querySelectorAll("input:checked")].map(i=>i.value);await updateDoc(doc(dA,"users",U.uid),{hide:HID});$("#sv").textContent="Đã lưu"};
+}
+async function push(){     // đăng ký máy này nhận thông báo (chỉ làm ở MK1)
+  try{
+    if(await Notification.requestPermission()!=="granted")return false;
+    const{getMessaging,getToken}=await import(G+"messaging.js");
+    const reg=await navigator.serviceWorker.register("firebase-messaging-sw.js");
+    const t=await getToken(getMessaging(aA.app),{vapidKey:VAPID,serviceWorkerRegistration:reg});
+    const r=doc(dA,"tokens",U.uid),x=await getDoc(r),l=x.exists()?x.data().list||[]:[];
+    if(!l.includes(t))await setDoc(r,{list:[...l,t].slice(-10)});
+    return true;
+  }catch(e){return false}
+}
+async function contacts(m){
+  const s=await getDocs(collection(dA,"users")),L=s.docs.filter(d=>d.id!==U.uid&&(mode===1||!HID.includes(d.id)));
+  off=onSnapshot(collection(dA,"pres"),p=>{const P={};p.docs.forEach(d=>P[d.id]=d.data());
+    m.innerHTML=L.map(d=>{const x=P[d.id]||{},on=x.on&&Date.now()-(x.seen||0)<60000,tg=on&&mode===1?(x.mode===3?"?":x.mode===2?"SOS":""):"";
+      return `<div class=row data-i="${d.id}" data-n="${esc(d.data().name)}"><i class="${on?"on":""}"></i>${esc(d.data().name)}<span class=tg>${tg}</span><small>@${esc(d.data().u)}</small></div>`}).join("")||`<div class=empty>Danh bạ trống.</div>`;
+    m.querySelectorAll(".row").forEach(r=>r.onclick=()=>dm(r.dataset.i,r.dataset.n))});
+}
+function chats(m){
+  off=onSnapshot(query(collection(dA,"chats"),where("members","array-contains",U.uid)),s=>{
+    const L=s.docs.map(d=>({id:d.id,...d.data()})).filter(c=>vis(c.lt||0)).sort((a,b)=>(b.lt||0)-(a.lt||0));
+    m.innerHTML=`<div class=box><button class=b id=ng>+ Tạo nhóm</button></div>`+(L.map(c=>{
+      const t=c.group?c.title:Object.entries(c.names).find(([k])=>k!==U.uid)?.[1]||"Trò chuyện";
+      return `<div class=row data-i="${c.id}" data-t="${esc(t)}">${esc(t)}<small>${c.group?"Nhóm":"Cá nhân"}</small></div>`}).join("")||`<div class=empty>Chưa có cuộc trò chuyện nào.</div>`);
+    $("#ng").onclick=newGroup;m.querySelectorAll(".row").forEach(r=>r.onclick=()=>chat(r.dataset.i,r.dataset.t))});
+}
+async function dm(id,name){
+  const cid=[U.uid,id].sort().join("_"),r=doc(dA,"chats",cid);
+  if(!(await getDoc(r)).exists())await setDoc(r,{members:[U.uid,id],group:false,names:{[U.uid]:U.name,[id]:name},lt:0});
+  chat(cid,name);
+}
+async function newGroup(){
+  off&&off();off=null;const s=await getDocs(collection(dA,"users")),m=$("#m");
+  m.innerHTML=`<form id=g><input name=t placeholder="Tên nhóm">`+s.docs.filter(d=>d.id!==U.uid&&(mode===1||!HID.includes(d.id))).map(d=>`<label class=ck><input type=checkbox value="${d.id}">${esc(d.data().name)}</label>`).join("")+`<button class=b>Tạo nhóm</button><button type=button class=g id=bk>Hủy</button></form>`;
+  $("#bk").onclick=show;
+  $("#g").onsubmit=async e=>{e.preventDefault();const t=e.target.t.value.trim(),sel=[...e.target.querySelectorAll("input:checked")].map(i=>i.value);
+    if(!t||!sel.length)return;
+    const r=await addDoc(collection(dA,"chats"),{members:[U.uid,...sel],group:true,title:t,admin:U.uid,names:{},lt:Date.now()});chat(r.id,t)};
+}
+function chat(id,title){
+  off&&off();
+  R.innerHTML=`<header><button class=g id=bk>‹ Quay lại</button><b>${esc(title)}</b></header><main id=m><div class=msgs id=ms></div></main>
+  <form class=send id=sf><input name=t placeholder="Nhập tin nhắn" autocomplete=off><button class=b>Gửi</button></form>`;
+  $("#bk").onclick=()=>{off&&off();off=null;shell()};
+  const col=collection(dA,"chats",id,"messages");
+  off=onSnapshot(query(col,orderBy("t")),s=>{
+    $("#ms").innerHTML=s.docs.map(d=>d.data()).filter(x=>vis(x.t)).map(x=>{const me=x.from===U.uid,r=mode===1&&x.flag&&!me;
+      return `<div class="m${me?" me":""}${r?" red":""}">${me?"":`<small>${esc(x.name)}</small>`}${r?"! ":""}${esc(x.text)}</div>`}).join("");
+    $("#m").scrollTop=1e9});
+  $("#sf").onsubmit=async e=>{e.preventDefault();const t=e.target.t.value.trim();if(!t)return;e.target.t.value="";const n=Date.now();
+    await addDoc(col,{from:U.uid,name:U.name,text:t,t:n,flag:mode>1});
+    await updateDoc(doc(dA,"chats",id),{lt:n})};
+}
+
+/* ---------- Khởi động ---------- */
+loginView();
+</script></body></html>
