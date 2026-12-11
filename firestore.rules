@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function isAlias() { return exists(/databases/$(db)/documents/alias/$(request.auth.uid)); }
+    // Chủ tài khoản thật: MK1 chính là uid, MK2/MK3 hoạt động thay mặt chủ
+    function actor() { return isAlias() ? get(/databases/$(db)/documents/alias/$(request.auth.uid)).data.owner : request.auth.uid; }
+    function kind() { return isAlias() ? get(/databases/$(db)/documents/alias/$(request.auth.uid)).data.k : 1; }
+    function ok() { return request.auth != null && exists(/databases/$(db)/documents/users/$(actor())); }
+    function members(c) { return get(/databases/$(db)/documents/chats/$(c)).data.members; }
+
+    match /config/{d} { allow read, write: if false; }
+    match /reg/{u} { allow create: if request.auth != null && request.auth.uid == u; }
+
+    // Tài khoản MK2 (k=2) và MK3 (k=3): chỉ tạo được nếu email khớp tên đăng nhập của chủ
+    match /alias/{u} {
+      allow read: if request.auth != null && request.auth.uid == u;
+      allow create: if request.auth != null && request.auth.uid == u
+        && exists(/databases/$(db)/documents/users/$(request.resource.data.owner))
+        && ((request.resource.data.k == 2 && request.auth.token.email == get(/databases/$(db)/documents/users/$(request.resource.data.owner)).data.u + "-sos@bro.app")
+         || (request.resource.data.k == 3 && request.auth.token.email == get(/databases/$(db)/documents/users/$(request.resource.data.owner)).data.u + "-3@bro.app"));
+    }
+
+    match /users/{u} {
+      allow read: if ok();
+      allow create: if request.auth != null && request.auth.uid == u
+        && get(/databases/$(db)/documents/reg/$(u)).data.code == get(/databases/$(db)/documents/config/invite).data.code;
+      allow update: if ok() && !isAlias() && request.auth.uid == u;
+    }
+
+    match /tokens/{u} {
+      allow read, write: if ok() && !isAlias() && request.auth.uid == u;
+    }
+
+    match /pres/{u} {
+      allow read: if ok();
+      allow write: if ok() && actor() == u;
+    }
+
+    // Thông báo BRO SOS: chỉ tài khoản MK2 tạo được, chỉ người nhận đọc được
+    match /alerts/{a} {
+      allow read: if ok() && actor() in resource.data.to;
+      allow create: if ok() && kind() == 2 && request.resource.data.by == actor();
+    }
+
+    match /chats/{c} {
+      allow read: if ok() && (resource == null || actor() in resource.data.members);
+      allow create: if ok() && actor() in request.resource.data.members;
+      allow update: if ok() && actor() in resource.data.members
+        && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lt'])
+            || (resource.data.group == true && actor() == resource.data.admin));
+      allow delete: if ok() && kind() == 2 && actor() in resource.data.members;
+
+      match /messages/{m} {
+        allow read: if ok() && actor() in members(c);
+        allow create: if ok() && actor() in members(c)
+          && request.resource.data.from == actor()
+          && request.resource.data.flag == (kind() > 1);
+        allow delete: if ok() && kind() == 2 && actor() in members(c);
+      }
+    }
+  }
+}

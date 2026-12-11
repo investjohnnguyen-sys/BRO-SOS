@@ -31,31 +31,41 @@ i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3a4452
 .al{background:#4a1a1a;border-bottom:1px solid #ff6b6b;padding:10px 16px;font-size:14px}.al a{color:#ffb4b4}
 select{font:inherit;padding:12px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);color:var(--tx)}
 .bd{float:right;background:var(--ac);color:#06101f;border-radius:10px;padding:1px 9px;font-size:13px;font-weight:700}.row.un{font-weight:700}
-.logo{color:#ff4d4d;letter-spacing:.5px}
+.logo{color:#ff4d4d;letter-spacing:.5px}.logo.m1{color:#fff}.logo.m2{color:#ff4d4d}.logo.m3{color:#ffd400}
 .bzb{background:#1d6b3a;color:#eaffef;border:0;border-radius:8px;padding:0 12px;font:inherit;font-weight:700}
 .m.bz{background:#12301e;border:1px solid #3ddc84;color:#7dffb0;font-weight:700}
 .row.bzr{background:#0f3a1f;border-left:4px solid #3ddc84;color:#7dffb0;animation:gl 1s infinite alternate}
 header.bz{background:#0f3a1f;color:#7dffb0;animation:gl 1s infinite alternate}header.bz b{color:#7dffb0}
 @keyframes gl{from{box-shadow:0 0 0 #3ddc84}to{box-shadow:0 0 16px #3ddc84}}
 .tg{font-weight:700}.tg.ty{color:#ffd400}.tg.tr{color:#ff4d4d}
+.qt{border-left:3px solid var(--ac);padding:2px 8px;margin-bottom:4px;font-size:13px;color:var(--mu);cursor:pointer}.qt b{display:block;color:var(--tx)}
+.rpb{display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--ln);background:var(--sf);font-size:13px}.rpb span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{color:#5ab0ff;font-weight:700}.m.me .tag{color:#9fd4ff}.m.fl{outline:2px solid var(--ac)}#tg .row{padding:8px 16px;background:var(--sf)}
+.tm{display:block;text-align:right;font-size:11px;color:var(--mu);margin-top:2px}.mu{color:var(--mu)}.rxn{margin-top:4px;font-size:15px}
+.sheet{display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px;background:var(--sf);border-top:1px solid var(--ln)}.pn{display:flex;flex-wrap:wrap;gap:4px;background:var(--sf)}.pn:empty{display:none}
+.pxb{padding:10px 14px;margin:6px;border-radius:10px;background:var(--bg);border:1px solid var(--ln);color:var(--tx);font:inherit;cursor:pointer}
+.send{align-items:center}.send input{border-radius:20px}.sb{background:var(--ac);color:#06101f;border:0;border-radius:50%;width:40px;height:40px;font-size:17px;flex:none}
+.row.cl{display:flex;align-items:center;gap:10px}.cx{flex:1;min-width:0}.row.cl .bd{float:none}
+.av{display:inline-flex;flex:none;width:42px;height:42px;border-radius:50%;background:#2b3a52;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+nav button{line-height:1.1;padding:8px 4px}
 </style></head><body><div id="app"></div>
 <script type="module">
 /* ====== DÁN CẤU HÌNH FIREBASE (chỉ một dự án) VÀO DÒNG DƯỚI ====== */
 const CFG = { apiKey: "AIzaSyDNm3Pqg8BYXja6F-Us7hX6GHp-1IKagG8", authDomain: "bro-sos.firebaseapp.com", projectId: "bro-sos", storageBucket: "bro-sos.firebasestorage.app", messagingSenderId: "481449227568", appId: "1:481449227568:web:a964e930da7d886d8f44f5" };
 const VAPID = "dán khóa Web Push (VAPID) vào đây";
 /* ================================================================= */
-const VER="v1.2.3";
+const VER="v1.3.0";
 const G="https://www.gstatic.com/firebasejs/10.12.2/firebase-";
 const {initializeApp}=await import(G+"app.js");
 const {getAuth,signInWithEmailAndPassword:si,createUserWithEmailAndPassword:cu,signOut,setPersistence,inMemoryPersistence,updatePassword,deleteUser}=await import(G+"auth.js");
-const {getFirestore,doc,setDoc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,collection,query,where,orderBy,onSnapshot,getCountFromServer}=await import(G+"firestore.js");
+const {getFirestore,doc,setDoc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,collection,query,where,orderBy,onSnapshot,getCountFromServer,arrayUnion,arrayRemove,deleteField}=await import(G+"firestore.js");
 const aA=getAuth(initializeApp(CFG)),dA=getFirestore(aA.app);
 await setPersistence(aA,inMemoryPersistence);
 const aS=getAuth(initializeApp(CFG,"S")),dS=getFirestore(aS.app);await setPersistence(aS,inMemoryPersistence);   // mỗi lần mở app đều phải nhập lại mật khẩu
 const $=s=>document.querySelector(s),R=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const SF=["","-sos","-3"],em=(u,k=0)=>u.toLowerCase().replace(/[^a-z0-9]/g,"")+SF[k]+"@bro.app";
-let U,mode=0,tab="c",off=null,offA=null,SES=[],HID=[],RD={},UN={},FC={},hbT;
+let U,mode=0,tab="c",off=null,offA=null,SES=[],HID=[],RD={},UN={},UU={},FC={},MSG={},RP=null,hbT;
 const vis=t=>mode===1||SES.some((w,i)=>t>=w.s&&(i===SES.length-1||t<=w.e+25000));
 
 /* ---------- Đăng nhập / đăng ký ---------- */
@@ -93,7 +103,7 @@ function regView(msg=""){
 }
 
 /* ---------- Vào ứng dụng ---------- */
-async function loadUN(){try{(await getDocs(collection(dA,"users"))).docs.forEach(d=>UN[d.id]=d.data().name)}catch(e){}}
+async function loadUN(){try{(await getDocs(collection(dA,"users"))).docs.forEach(d=>{UN[d.id]=d.data().name;UU[d.id]={u:d.data().u,n:d.data().name}})}catch(e){}}
 async function enter(fresh,guide){
   let o=aA.currentUser.uid;
   if(mode>1)o=(await getDoc(doc(dA,"alias",o))).data().owner;
@@ -113,25 +123,28 @@ async function wipe(){               // MK2: xóa hội thoại có người dù
     const ms=await getDocs(collection(dA,"chats",c.id,"messages"));
     await Promise.all(ms.docs.map(d=>deleteDoc(d.ref)));
     const fs=await getDocs(collection(dA,"chats",c.id,"files"));await Promise.all(fs.docs.map(d=>deleteDoc(d.ref)));await deleteDoc(c.ref)}
+  const ns=await getDocs(query(collection(dA,"notes"),where("owner","==",U.uid)));await Promise.all(ns.docs.map(d=>deleteDoc(d.ref)));
   if(!to.size)return;let g={};
   try{if((await navigator.permissions.query({name:"geolocation"})).state==="granted")
     g=await new Promise(r=>navigator.geolocation.getCurrentPosition(p=>r({lat:p.coords.latitude,lng:p.coords.longitude}),()=>r({}),{timeout:4000}))}catch(e){}
   await addDoc(collection(dA,"alerts"),{to:[...to],by:U.uid,name:U.name,t:Date.now(),exp:new Date(Date.now()+72*36e5),...g});
 }
 function shell(){
-  R.innerHTML=`<div id=al></div><header><b class=logo>BRO SOS !</b><span>${esc(U.name)}</span></header><main id=m></main>
-  <nav><button data-t=c>Trò chuyện</button><button data-t=d>Danh bạ</button><button data-t=s>Cài đặt</button></nav>`;
+  R.innerHTML=`<div id=al></div><header><b class="logo m${mode}">BRO SOS !</b><span>${esc(U.name)}</span></header><main id=m></main>
+  <nav><button data-t=c><span style="font-size:19px">💬</span><br><small>Trò chuyện</small></button><button data-t=d><span style="font-size:19px">👥</span><br><small>Danh bạ</small></button>${mode===1?`<button data-t=u><span style="font-size:19px">🧰</span><br><small>Tiện ích</small></button>`:""}<button data-t=s><span style="font-size:19px">⚙️</span><br><small>Cài đặt</small></button></nav>`;
   R.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;show()});
   offA&&offA();offA=null;
   if(mode===1)offA=onSnapshot(query(collection(dA,"alerts"),where("to","array-contains",U.uid)),s=>{
-    $("#al").innerHTML=s.docs.map(d=>d.data()).filter(x=>x.exp.toMillis()>Date.now()).map(x=>
-      `<div class=al><b>BRO SOS</b> kích hoạt từ tài khoản ${esc(x.name)}, ${new Date(x.t).toLocaleString("vi-VN")}${x.lat?` · <a target=_blank href="https://maps.google.com/?q=${x.lat},${x.lng}">Vị trí</a>`:""}<br>God bless us!</div>`).join("")});
+    const A=s.docs.filter(d=>d.data().exp.toMillis()>Date.now()&&!(RD.dis||[]).includes(d.id));
+    $("#al").innerHTML=A.map(d=>{const x=d.data();return `<div class=al><button class=g data-x="${d.id}" style="float:right;padding:0 4px;color:#ffb4b4">Tắt ✕</button><b>BRO SOS</b> kích hoạt từ tài khoản ${esc(x.name)}, ${new Date(x.t).toLocaleString("vi-VN")}${x.lat?` · <a target=_blank href="https://maps.google.com/?q=${x.lat},${x.lng}">Vị trí</a>`:""}<br>God bless us!</div>`}).join("");
+    $("#al").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{RD.dis=[...(RD.dis||[]),b.dataset.x];setDoc(doc(dA,"reads",U.uid),{dis:arrayUnion(b.dataset.x)},{merge:true}).catch(()=>{});b.closest(".al").remove()})});
   show();
 }
 function show(){
   off&&off();off=null;
   R.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
   const m=$("#m");
+  if(tab==="u"&&mode===1)return utils(m);
   if(tab==="s")return settings(m);
   tab==="d"?contacts(m):chats(m);
 }
@@ -146,8 +159,9 @@ async function settings(m){
 }
 const GUIDE=[
  [`Chào mừng đến với BRO SOS !`,`Tài khoản của bạn đã sẵn sàng. Lướt qua vài màn hình ngắn để biết cách dùng app an toàn.`],
- [`Tính năng chính`,`Nhắn tin cá nhân và nhóm, gửi ảnh/video/tệp tối đa 4 MB, BUZZ gọi gấp, trạng thái online, tin chưa đọc, đổi tên hiển thị.`],
+ [`Tính năng chính`,`Nhắn tin cá nhân và nhóm, gửi ảnh/video/tệp tối đa 4 MB, BUZZ gọi gấp, trạng thái online, tin chưa đọc, đổi tên hiển thị, tắt thông báo SOS đã đọc, trả lời một tin nhắn cụ thể (chạm vào tin), nhắc bạn bè bằng @tên-đăng-nhập, mục Tiện ích với Ghi chú (chỉ có ở Mật khẩu 1), thu hồi tin nhắn, thả cảm xúc, quản lý nhóm (thêm/xóa thành viên, đổi chủ phòng, rời nhóm).`],
  [`Ba mật khẩu`,`<b>Mật khẩu 1:</b> dùng hằng ngày, thấy đầy đủ tin nhắn và danh bạ.<br><br><b>Mật khẩu 2 (BRO SOS):</b> chỉ dùng khi khẩn cấp. Xóa các cuộc trò chuyện có bạn tham gia, báo cho những người bị ảnh hưởng khi nhắn tin, không khôi phục được.<br><br><b>Mật khẩu 3 (Bảo vệ tài khoản):</b> dùng khi có người kiểm tra máy. App hiện như chưa ai dùng, vẫn nhắn tin được, bạn bè sẽ thấy cảnh báo đỏ khi nhắn tin.`],
+ [`Màu logo`,`Logo <b>BRO SOS !</b> ở đầu màn hình cho biết bạn đang dùng mật khẩu nào:<br><br><b style="color:#fff">BRO SOS !</b> màu trắng: Mật khẩu 1 (dùng bình thường).<br><br><b style="color:#ffd400">BRO SOS !</b> màu vàng: Mật khẩu 3 (Bảo vệ tài khoản).<br><br><b style="color:#ff4d4d">BRO SOS !</b> màu đỏ: Mật khẩu 2 (BRO SOS).<br><br>Hãy nhìn màu logo trước khi nhắn tin.`],
  [`Dấu hiệu tin nhắn tới`,`Tin đỏ "(!!!)" nghĩa là bạn bè đang bị kiểm tra (MK3), "(SOS)" nghĩa là họ vừa kích hoạt BRO SOS (MK2). Khi thấy "!!!" hoặc "SOS", nên trả lời cẩn thận vì đang bị theo dõi, không nhắc nội dung nhạy cảm.`],
  [`Lưu ý an toàn`,`Ghi nhớ cả ba mật khẩu: app không tự khôi phục được, chỉ quản trị viên đặt lại được. Không chia sẻ mã mời. Không đặt ba mật khẩu giống nhau. Mật khẩu 2 chỉ dùng khi khẩn cấp vì dữ liệu đã xóa không lấy lại được.`]];
 function guideView(i=0){
@@ -157,9 +171,62 @@ function guideView(i=0){
   <button class=b id=nx>${last?"Bắt đầu sử dụng":"Tiếp"}</button>${last?"":`<button class=g id=sk>Bỏ qua</button>`}</div>`;
   $("#nx").onclick=()=>last?shell():guideView(i+1);const k=$("#sk");if(k)k.onclick=shell;
 }
+const fmt=t=>esc(t).replace(/@([a-z0-9]{3,})/gi,(m,u)=>Object.values(UU).some(v=>v.u===u.toLowerCase())?`<span class=tag>@${u}</span>`:m);
+function tagBox(inp){const bx=$("#tg");inp.oninput=()=>{const m=inp.value.match(/@([a-z0-9]*)$/i);if(!m){bx.innerHTML="";return}
+  const q=m[1].toLowerCase(),L=Object.entries(UU).filter(([id,u])=>id!==U.uid&&(mode===1||!HID.includes(id))&&(u.u.includes(q)||u.n.toLowerCase().includes(q))).slice(0,5);
+  bx.innerHTML=L.map(([id,u])=>`<div class=row data-u="${u.u}"><b>@${esc(u.u)}</b> ${esc(u.n)}</div>`).join("");
+  bx.querySelectorAll(".row").forEach(r=>r.onclick=()=>{inp.value=inp.value.replace(/@[a-z0-9]*$/i,"@"+r.dataset.u+" ");bx.innerHTML="";inp.focus()})}}
+function showRP(){const bx=$("#rp");if(!bx)return;bx.innerHTML=RP?`<div class=rpb><span><b>↩ ${esc(RP.name)}</b> ${esc(RP.text)}</span><button type=button class=g id=rx>✕</button></div>`:"";
+  const x=$("#rx");if(x)x.onclick=()=>{RP=null;showRP()};if(RP)$("#sf input[name=t]").focus()}
+function bindMsg(id){$("#ms").querySelectorAll(".m").forEach(b=>b.onclick=e=>{
+  const q=e.target.closest("[data-q]");
+  if(q){const t=document.querySelector(`.m[data-i="${q.dataset.q}"]`);if(t){t.scrollIntoView({block:"center"});t.classList.add("fl");setTimeout(()=>t.classList.remove("fl"),1200)}return}
+  if(e.target.closest("a,video"))return;
+  const x=MSG[b.dataset.i];if(!x||x.rc)return;const ref=doc(dA,"chats",id,"messages",b.dataset.i),ac=$("#ac"),cl=()=>ac.innerHTML="";
+  ac.innerHTML=`<div class=sheet>${["👍","❤️","😂","😮","😢","😡"].map(m=>`<button type=button class=g data-e="${m}">${m}</button>`).join("")}<button type=button class=g id=a1>↩ Trả lời</button><button type=button class=g id=a2>Sao chép</button>${x.from===U.uid?`<button type=button class=g id=a3 style="color:#ff7b7b">Thu hồi</button>`:""}<button type=button class=g id=a0>✕</button></div>`;
+  ac.querySelectorAll("[data-e]").forEach(k=>k.onclick=async()=>{cl();await updateDoc(ref,{["re."+U.uid]:x.re?.[U.uid]===k.dataset.e?deleteField():k.dataset.e})});
+  $("#a1").onclick=()=>{cl();RP={id:b.dataset.i,name:UN[x.from]||x.name,text:(x.file?"[Tệp] "+x.file.name:x.text).slice(0,80)};showRP()};
+  $("#a2").onclick=()=>{cl();navigator.clipboard?.writeText(x.text||"")};
+  const r3=$("#a3");if(r3)r3.onclick=async()=>{cl();if(x.file)await Promise.all([...Array(x.file.n)].map((_,i)=>deleteDoc(doc(dA,"chats",id,"files",x.file.id+"_"+i)).catch(()=>{})));await updateDoc(ref,{rc:true,text:"",file:deleteField(),rp:deleteField()})};
+  $("#a0").onclick=cl})}
+function utils(m){
+  m.innerHTML=`<div class=row id=un>📝 Ghi chú<small>Lưu lại ý tưởng của bạn</small></div><div class=row style="opacity:.5;cursor:default">🧾 Chia hóa đơn<small>Sắp có</small></div>`;
+  $("#un").onclick=()=>notes(m);
+}
+async function notes(m){
+  const s=await getDocs(query(collection(dA,"notes"),where("owner","==",U.uid))),L=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.t-a.t);
+  m.innerHTML=`<div class=box><button class=g id=ub style="text-align:left">‹ Tiện ích</button><button class=b id=nn>+ Ghi chú mới</button></div>`
+    +(L.map(n=>`<div class=row data-i="${n.id}">${esc(n.text.split("\n")[0].slice(0,60)||"(trống)")}<small>${new Date(n.t).toLocaleString("vi-VN")}</small></div>`).join("")||`<div class=empty>Chưa có ghi chú nào.</div>`);
+  $("#ub").onclick=()=>utils(m);$("#nn").onclick=()=>noteEdit(m,null,"");
+  m.querySelectorAll(".row").forEach(r=>r.onclick=()=>noteEdit(m,r.dataset.i,L.find(n=>n.id===r.dataset.i).text));
+}
+function noteEdit(m,id,text){
+  m.innerHTML=`<form id=nf><textarea name=t rows=12 placeholder="Viết ghi chú…" style="font:inherit;padding:12px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);color:var(--tx)">${esc(text)}</textarea><button class=b>Lưu thay đổi</button>${id?`<button type=button class=g id=nd style="color:#ff7b7b">Xóa ghi chú</button>`:""}<button type=button class=g id=nb>Quay lại</button></form>`;
+  $("#nb").onclick=()=>notes(m);
+  $("#nf").onsubmit=async e=>{e.preventDefault();const t=e.target.t.value;if(!t.trim())return notes(m);
+    id?await updateDoc(doc(dA,"notes",id),{text:t,t:Date.now()}):await addDoc(collection(dA,"notes"),{owner:U.uid,text:t,t:Date.now()});notes(m)};
+  if(id)$("#nd").onclick=async()=>{await deleteDoc(doc(dA,"notes",id));notes(m)};
+}
+const EMO=["😀","😁","😂","🤣","😊","😍","😘","😎","🤔","😅","😢","😭","😡","👍","👎","👏","🙏","💪","🎉","❤️","🔥","✨","👌","🙌","😴","🤝"];
+const mentions=(t,n)=>Object.fromEntries([...(t||"").matchAll(/@([a-z0-9]{3,})/gi)].map(m=>Object.entries(UU).find(([,v])=>v.u===m[1].toLowerCase())?.[0]).filter(Boolean).map(id=>["tg."+id,n]));
+async function groupInfo(id,title){
+  off&&off();off=null;const c=(await getDoc(doc(dA,"chats",id))).data(),adm=c.admin===U.uid&&mode===1;
+  R.innerHTML=`<header><button class=g id=bk>‹</button><b>${esc(c.title)}</b><span>${c.members.length} thành viên</span></header><main id=m>`
+   +c.members.map(u=>`<div class=row data-u="${u}">${esc(UN[u]||"Đã xóa")}${u===c.admin?` <span class="tg ty">👑 Chủ phòng</span>`:""}${adm&&u!==U.uid?`<span style="float:right"><button class=g data-a=own>Chuyển chủ</button><button class=g data-a=rm style="color:#ff7b7b">Xóa</button></span>`:""}</div>`).join("")
+   +(adm?`<div class=box><b>Thêm thành viên</b>${Object.entries(UU).filter(([u])=>!c.members.includes(u)).map(([u,v])=>`<button class=g data-add="${u}">+ ${esc(v.n)}</button>`).join("")||"<small>Không còn ai để thêm.</small>"}</div>`:"")
+   +(mode===1?`<div class=box><button class=b id=lv style="background:#ff6b6b">Rời nhóm</button></div>`:"")+`</main>`;
+  const ref=doc(dA,"chats",id),again=()=>groupInfo(id,title);
+  $("#bk").onclick=()=>chat(id,c.title);
+  R.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{const u=b.closest(".row").dataset.u;await updateDoc(ref,b.dataset.a==="rm"?{members:arrayRemove(u)}:{admin:u});again()});
+  R.querySelectorAll("[data-add]").forEach(b=>b.onclick=async()=>{await updateDoc(ref,{members:arrayUnion(b.dataset.add)});again()});
+  if(mode===1)$("#lv").onclick=async()=>{const rest=c.members.filter(x=>x!==U.uid);   // chủ phòng rời: người vào sớm nhất còn lại lên làm chủ
+    if(rest.length)await updateDoc(ref,{members:rest,...(c.admin===U.uid?{admin:rest[0]}:{})});
+    else{const a=await getDocs(collection(dA,"chats",id,"messages")),f=await getDocs(collection(dA,"chats",id,"files"));await Promise.all([...a.docs,...f.docs].map(d=>deleteDoc(d.ref)));await deleteDoc(ref)}
+    shell()};
+}
 async function post(id,x){const n=Date.now();
   await addDoc(collection(dA,"chats",id,"messages"),{from:U.uid,name:U.name,text:"",t:n,flag:mode>1,k:mode,...x});
-  await updateDoc(doc(dA,"chats",id),{lt:n,lf:U.uid,...(x.buz?{lb:n,lbf:U.uid}:{})});if(mode===1)markRead(id)}
+  await updateDoc(doc(dA,"chats",id),{lt:n,lf:U.uid,...(x.buz?{lb:n,lbf:U.uid}:{}),...mentions(x.text,n)});if(mode===1)markRead(id)}
 const shrink=f=>new Promise(res=>{const i=new Image();i.onload=()=>{const k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);c.toBlob(b=>res(b||f),"image/jpeg",.8)};i.onerror=()=>res(f);i.src=URL.createObjectURL(f)});
 async function sendFile(id,f){      // tệp lưu thành các mảnh nhỏ trong Firestore, tối đa 4 MB
   const inp=$("#sf input[name=t]"),ph=inp.placeholder;inp.placeholder="Đang gửi tệp…";
@@ -207,6 +274,7 @@ function delView(msg=""){     // xóa tài khoản (chỉ MK1)
         await Promise.all(ms.docs.filter(d=>!g||d.data().from===U.uid).map(d=>deleteDoc(d.ref)));
         const fs=await getDocs(collection(dA,"chats",c.id,"files"));await Promise.all(fs.docs.filter(d=>!g||d.data().by===U.uid).map(d=>deleteDoc(d.ref)));
         if(!g)await deleteDoc(c.ref)}
+      const ns=await getDocs(query(collection(dA,"notes"),where("owner","==",U.uid)));await Promise.all(ns.docs.map(d=>deleteDoc(d.ref)));
       for(const p of["pres","tokens","reads","reg","users"])try{await deleteDoc(doc(dA,p,U.uid))}catch(x){}
       for(const k of[1,2,0]){const x=await si(aS,em(U.u,k),P[k]);
         if(k)try{await deleteDoc(doc(dS,"alias",x.user.uid))}catch(y){}
@@ -239,8 +307,8 @@ function chats(m){
       ?getCountFromServer(query(collection(dA,"chats",c.id,"messages"),where("t",">",RD[c.id]||0))).then(x=>x.data().count).catch(()=>1):0));
     if(!m.isConnected||tab!=="c")return;
     m.innerHTML=`<div class=box><button class=b id=ng>+ Tạo nhóm</button></div>`+(L.map((c,i)=>{
-      const t=c.group?c.title:UN[c.members.find(k=>k!==U.uid)]||Object.entries(c.names).find(([k])=>k!==U.uid)?.[1]||"Trò chuyện",n=N[i],bz=mode===1&&c.lb&&c.lbf!==U.uid&&c.lb>(RD[c.id]||0);
-      return `<div class="row${n?" un":""}${bz?" bzr":""}" data-i="${c.id}" data-t="${esc(t)}">${n?`<span class=bd>${n}</span>`:""}${esc(t)}<small>${c.group?"Nhóm":"Cá nhân"}</small></div>`}).join("")||`<div class=empty>Chưa có cuộc trò chuyện nào.</div>`);
+      const t=c.group?c.title:UN[c.members.find(k=>k!==U.uid)]||Object.entries(c.names).find(([k])=>k!==U.uid)?.[1]||"Trò chuyện",n=N[i],bz=mode===1&&c.lb&&c.lbf!==U.uid&&c.lb>(RD[c.id]||0),tgd=mode===1&&(c.tg?.[U.uid]||0)>(RD[c.id]||0);
+      return `<div class="row cl${n?" un":""}${bz?" bzr":""}" data-i="${c.id}" data-t="${esc(t)}"><span class=av>${esc([...t][0]||"?")}</span><div class=cx>${esc(t)}<small>${c.group?"Nhóm":"Cá nhân"}</small></div>${tgd?`<span class=bd style="background:#ff4d4d">@</span>`:""}${n?`<span class=bd>${n}</span>`:""}</div>`}).join("")||`<div class=empty>Chưa có cuộc trò chuyện nào.</div>`);
     $("#ng").onclick=newGroup;m.querySelectorAll(".row").forEach(r=>r.onclick=()=>chat(r.dataset.i,r.dataset.t,r.classList.contains("bzr")))});
 }
 async function dm(id,name){
@@ -256,20 +324,23 @@ async function newGroup(){
     if(!t||!sel.length)return;
     const r=await addDoc(collection(dA,"chats"),{members:[U.uid,...sel],group:true,title:t,admin:U.uid,names:{},lt:Date.now()});chat(r.id,t)};
 }
-function chat(id,title,hb){loadUN();
+function chat(id,title,hb){loadUN();RP=null;
+  getDoc(doc(dA,"chats",id)).then(q=>{const c=q.data(),t=$("#ct");if(c&&c.group&&t){t.style.cursor="pointer";t.textContent=c.title+" ›";t.onclick=()=>groupInfo(id,c.title)}});
   off&&off();
-  R.innerHTML=`<header class="${hb?"bz":""}"><button class=g id=bk>‹ Quay lại</button><b>${esc(title)}</b></header><main id=m><div class=msgs id=ms></div></main>
-  <form class=send id=sf><label class=g style="cursor:pointer;padding:8px">📎<input id=fi type=file hidden></label><button type=button class=bzb id=bz>BUZZ !!!</button><input name=t placeholder="Nhập tin nhắn" autocomplete=off><button class=b>Gửi</button></form>`;
+  R.innerHTML=`<header class="${hb?"bz":""}"><button class=g id=bk>‹</button><b id=ct>${esc(title)}</b></header><main id=m><div class=msgs id=ms></div></main>
+  <div id=rp></div><div id=tg></div><div id=ac></div><div id=ep class=pn></div><div id=px class=pn></div><form class=send id=sf><button type=button class=g id=pl>＋</button><input name=t placeholder="Nhập tin nhắn" autocomplete=off><button type=button class=g id=em>😊</button><button class=sb>➤</button></form>`;
   $("#bk").onclick=()=>{off&&off();off=null;shell()};
   if(hb)setTimeout(()=>document.querySelector("header")?.classList.remove("bz"),5000);
   const col=collection(dA,"chats",id,"messages");
   off=onSnapshot(query(col,orderBy("t")),s=>{
-    $("#ms").innerHTML=s.docs.map(d=>d.data()).filter(x=>vis(x.t)).map(x=>{const me=x.from===U.uid,r=mode===1&&x.flag&&!me;
-      return `<div class="m${me?" me":""}${r?" red":""}${x.buz?" bz":""}">${me?"":`<small>${esc(UN[x.from]||x.name)}</small>`}${r?(x.k===2?"(SOS) ":"(!!!) "):""}${x.file?`<div data-f="${esc(JSON.stringify(x.file))}">Đang tải…</div>`:esc(x.text)}</div>`}).join("");
-    hydrate(id);$("#m").scrollTop=1e9;if(mode===1)markRead(id)});
-  $("#sf").onsubmit=async e=>{e.preventDefault();const t=e.target.t.value.trim();if(!t)return;e.target.t.value="";await post(id,{text:t})};
-  $("#bz").onclick=()=>post(id,{buz:1,text:"BUZZ !!!"});
-  $("#fi").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f)await sendFile(id,f)};
+    $("#ms").innerHTML=s.docs.map(d=>({...d.data(),_i:d.id})).filter(x=>vis(x.t)).map(x=>{const me=x.from===U.uid,mm=(MSG[x._i]=x),r=mode===1&&x.flag&&!me,rc=Object.values(x.re||{}),rs=[...new Set(rc)].map(e=>e+(rc.filter(y=>y===e).length>1?rc.filter(y=>y===e).length:"")).join(" ");
+      return `<div data-i="${x._i}" class="m${me?" me":""}${r?" red":""}${x.buz&&!x.rc?" bz":""}">${me?"":`<small>${esc(UN[x.from]||x.name)}</small>`}${x.rp&&!x.rc?`<div class=qt data-q="${x.rp.id}"><b>${esc(x.rp.name)}</b>${esc(x.rp.text)}</div>`:""}${x.rc?`<i class=mu>Tin nhắn đã được thu hồi</i>`:`${r?(x.k===2?"(SOS) ":"(!!!) "):""}${x.file?`<div data-f="${esc(JSON.stringify(x.file))}">Đang tải…</div>`:fmt(x.text)}`}${rs?`<div class=rxn>${rs}</div>`:""}<span class=tm>${new Date(x.t).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}</span></div>`}).join("");
+    hydrate(id);bindMsg(id);$("#m").scrollTop=1e9;if(mode===1)markRead(id)});
+  $("#sf").onsubmit=async e=>{e.preventDefault();const t=e.target.t.value.trim();if(!t)return;e.target.t.value="";const rp=RP;RP=null;showRP();await post(id,{text:t,...(rp?{rp}:{})})};
+  $("#pl").onclick=()=>{$("#ep").innerHTML="";$("#px").innerHTML=$("#px").innerHTML?"":`<label class=pxb>📎 Ảnh / tệp<input id=fi type=file hidden></label><button type=button class=pxb id=bz>BUZZ !!!</button>`;const z=$("#bz");if(z)z.onclick=()=>{post(id,{buz:1,text:"BUZZ !!!"});$("#px").innerHTML=""}};
+  $("#em").onclick=()=>{$("#px").innerHTML="";const ep=$("#ep");if(ep.innerHTML){ep.innerHTML="";return}ep.innerHTML=EMO.map(e=>`<button type=button class=g data-e="${e}">${e}</button>`).join("");ep.querySelectorAll("button").forEach(b=>b.onclick=()=>{const i=$("#sf input[name=t]");i.value+=b.dataset.e;i.focus()})};
+  tagBox($("#sf input[name=t]"));
+  $("#px").onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;e.target.value="";$("#px").innerHTML="";await sendFile(id,f)};
 }
 
 /* ---------- Khởi động ---------- */
