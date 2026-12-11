@@ -50,16 +50,16 @@ header.bz{background:#0f3a1f;color:#7dffb0;animation:gl 1s infinite alternate}he
 nav button{line-height:1.1;padding:8px 4px}
 .tb{display:flex;gap:6px;padding:6px 12px 0;border-top:1px solid var(--ln)}.tb .pxb{margin:0;padding:6px 12px;font-size:14px}#bz{color:#3ddc84;font-weight:700}
 .send{border-top:0}
-.m.rcd{background:transparent;border:1px dashed var(--ln);padding:4px 10px;font-size:13px;white-space:nowrap}.m.rcd .tm{display:inline;margin-left:8px}
+.m.rcd{display:flex;align-items:center;gap:8px;width:max-content;min-width:0;max-width:92%;background:transparent;border:1px dashed var(--ln);padding:4px 10px;font-size:13px;white-space:nowrap}.m.rcd .tm{margin:0}
 .send textarea{flex:1;font:inherit;padding:10px 14px;border-radius:20px;border:1px solid var(--ln);background:var(--sf);color:var(--tx);resize:none;max-height:120px;line-height:1.3}
-.send{align-items:flex-end}
+.send{flex-direction:row;align-items:flex-end}
 </style></head><body><div id="app"></div>
 <script type="module">
 /* ====== DÁN CẤU HÌNH FIREBASE (chỉ một dự án) VÀO DÒNG DƯỚI ====== */
 const CFG = { apiKey: "AIzaSyDNm3Pqg8BYXja6F-Us7hX6GHp-1IKagG8", authDomain: "bro-sos.firebaseapp.com", projectId: "bro-sos", storageBucket: "bro-sos.firebasestorage.app", messagingSenderId: "481449227568", appId: "1:481449227568:web:a964e930da7d886d8f44f5" };
 const VAPID = "dán khóa Web Push (VAPID) vào đây";
 /* ================================================================= */
-const VER="v1.3.2";
+const VER="v1.3.3";
 const G="https://www.gstatic.com/firebasejs/10.12.2/firebase-";
 const {initializeApp}=await import(G+"app.js");
 const {getAuth,signInWithEmailAndPassword:si,createUserWithEmailAndPassword:cu,signOut,setPersistence,inMemoryPersistence,updatePassword,deleteUser}=await import(G+"auth.js");
