@@ -29,6 +29,8 @@ label.ck{display:flex;gap:10px;align-items:center;padding:6px 0}
 i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3a4452;margin-right:9px}i.on{background:#3ddc84}
 .tg{color:#ffb454;margin-left:6px}
 .al{background:#4a1a1a;border-bottom:1px solid #ff6b6b;padding:10px 16px;font-size:14px}.al a{color:#ffb4b4}
+select{font:inherit;padding:12px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);color:var(--tx)}
+.bd{float:right;background:var(--ac);color:#06101f;border-radius:10px;padding:1px 9px;font-size:13px;font-weight:700}.row.un{font-weight:700}
 </style></head><body><div id="app"></div>
 <script type="module">
 /* ====== DÁN CẤU HÌNH FIREBASE (chỉ một dự án) VÀO DÒNG DƯỚI ====== */
@@ -37,14 +39,15 @@ const VAPID = "dán khóa Web Push (VAPID) vào đây";
 /* ================================================================= */
 const G="https://www.gstatic.com/firebasejs/10.12.2/firebase-";
 const {initializeApp}=await import(G+"app.js");
-const {getAuth,signInWithEmailAndPassword:si,createUserWithEmailAndPassword:cu,signOut,setPersistence,inMemoryPersistence}=await import(G+"auth.js");
-const {getFirestore,doc,setDoc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,collection,query,where,orderBy,onSnapshot}=await import(G+"firestore.js");
+const {getAuth,signInWithEmailAndPassword:si,createUserWithEmailAndPassword:cu,signOut,setPersistence,inMemoryPersistence,updatePassword,deleteUser}=await import(G+"auth.js");
+const {getFirestore,doc,setDoc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,collection,query,where,orderBy,onSnapshot,getCountFromServer}=await import(G+"firestore.js");
 const aA=getAuth(initializeApp(CFG)),dA=getFirestore(aA.app);
-await setPersistence(aA,inMemoryPersistence);   // mỗi lần mở app đều phải nhập lại mật khẩu
+await setPersistence(aA,inMemoryPersistence);
+const aS=getAuth(initializeApp(CFG,"S")),dS=getFirestore(aS.app);await setPersistence(aS,inMemoryPersistence);   // mỗi lần mở app đều phải nhập lại mật khẩu
 const $=s=>document.querySelector(s),R=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const SF=["","-sos","-3"],em=(u,k=0)=>u.toLowerCase().replace(/[^a-z0-9]/g,"")+SF[k]+"@bro.app";
-let U,mode=0,tab="c",off=null,offA=null,SES=[],HID=[],hbT;
+let U,mode=0,tab="c",off=null,offA=null,SES=[],HID=[],RD={},hbT;
 const vis=t=>mode===1||SES.some((w,i)=>t>=w.s&&(i===SES.length-1||t<=w.e+25000));
 
 /* ---------- Đăng nhập / đăng ký ---------- */
@@ -85,7 +88,7 @@ function regView(msg=""){
 async function enter(fresh){
   let o=aA.currentUser.uid;
   if(mode>1)o=(await getDoc(doc(dA,"alias",o))).data().owner;
-  const s=await getDoc(doc(dA,"users",o));U={uid:o,name:s.data().name};HID=s.data().hide||[];
+  const s=await getDoc(doc(dA,"users",o));U={uid:o,name:s.data().name,u:s.data().u};HID=s.data().hide||[];if(mode===1)RD=(await getDoc(doc(dA,"reads",o))).data()||{};
   await hb(fresh);hbT=setInterval(()=>hb(false),20000);
   if(mode===2&&fresh)try{await wipe()}catch(e){}   // xóa ngầm, không hiện gì
   shell();
@@ -124,10 +127,47 @@ function show(){
 }
 async function settings(m){
   const s=await getDocs(collection(dA,"users"));
-  m.innerHTML=`<div class=box>${mode===1?`<b>Ẩn khỏi danh bạ khi dùng MK2/MK3</b>`+s.docs.filter(d=>d.id!==U.uid).map(d=>`<label class=ck><input type=checkbox value="${d.id}" ${HID.includes(d.id)?"checked":""}>${esc(d.data().name)}</label>`).join("")+`<button class=b id=sv>Lưu</button>`:""}${mode===1?`<button class=b id=pn>Bật thông báo trên máy này</button>`:""}<button class=b id=lo>Đăng xuất</button></div>`;
+  m.innerHTML=`<div class=box>${mode===1?`<b>Ẩn khỏi danh bạ khi dùng MK2/MK3</b>`+s.docs.filter(d=>d.id!==U.uid).map(d=>`<label class=ck><input type=checkbox value="${d.id}" ${HID.includes(d.id)?"checked":""}>${esc(d.data().name)}</label>`).join("")+`<button class=b id=sv>Lưu</button>`:""}${mode===1?`<button class=b id=pn>Bật thông báo trên máy này</button>`:""}${mode===1?`<button class=b id=cp>Đổi mật khẩu</button><button class=b id=dl style="background:#ff6b6b">Xóa tài khoản</button>`:""}<button class=b id=lo>Đăng xuất</button></div>`;
   $("#lo").onclick=logout;
+  if(mode===1){$("#cp").onclick=()=>pwView();$("#dl").onclick=()=>delView()}
   if(mode===1)$("#pn").onclick=async e=>{e.target.textContent=(await push())?"Đã bật thông báo":"Không bật được, thử lại"};
   if(mode===1)$("#sv").onclick=async()=>{HID=[...m.querySelectorAll("input:checked")].map(i=>i.value);await updateDoc(doc(dA,"users",U.uid),{hide:HID});$("#sv").textContent="Đã lưu"};
+}
+function markRead(id){const n=Date.now();RD[id]=n;setDoc(doc(dA,"reads",U.uid),{[id]:n},{merge:true}).catch(()=>{})}
+function pwView(msg=""){      // đổi mật khẩu (chỉ MK1)
+  $("#m").innerHTML=`<form id=pf><b>Đổi mật khẩu</b><select name=k><option value=0>Mật khẩu 1</option><option value=1>Mật khẩu 2 (BRO SOS)</option><option value=2>Mật khẩu 3</option></select>
+  <input name=o type=password placeholder="Mật khẩu hiện tại"><input name=n type=password placeholder="Mật khẩu mới"><input name=r type=password placeholder="Nhập lại mật khẩu mới">
+  <div class=err>${msg}</div><button class=b>Đổi mật khẩu</button><button type=button class=g id=bk>Hủy</button></form>`;
+  $("#bk").onclick=show;
+  $("#pf").onsubmit=async e=>{e.preventDefault();const f=e.target,k=+f.k.value,o=f.o.value,n=f.n.value;
+    if(n.length<6)return pwView("Mật khẩu mới cần ít nhất 6 ký tự.");
+    if(n!==f.r.value)return pwView("Hai lần nhập mật khẩu mới không khớp.");
+    if(n===o)return pwView("Mật khẩu mới phải khác mật khẩu hiện tại.");
+    for(const j of[0,1,2])if(j!==k){let hit=0;try{await si(aS,em(U.u,j),n);hit=1}catch(x){}
+      if(hit){await signOut(aS);return pwView("Mật khẩu mới trùng với một mật khẩu khác của bạn.")}}
+    try{await si(aS,em(U.u,k),o)}catch(x){return pwView("Mật khẩu hiện tại không đúng.")}
+    try{await updatePassword(aS.currentUser,n);await signOut(aS);pwView("Đã đổi mật khẩu thành công.")}
+    catch(x){await signOut(aS).catch(()=>{});pwView("Không đổi được, hãy thử lại.")}};
+}
+function delView(msg=""){     // xóa tài khoản (chỉ MK1)
+  $("#m").innerHTML=`<form id=df><b style="color:#ff7b7b">Xóa tài khoản vĩnh viễn</b><small style="color:var(--mu)">Xóa cả ba mật khẩu, hồ sơ và tin nhắn bạn đã gửi. Các cuộc trò chuyện cá nhân bị xóa hoàn toàn. Không thể khôi phục.</small>
+  <input name=a type=password placeholder="Mật khẩu 1"><input name=b type=password placeholder="Mật khẩu 2"><input name=c type=password placeholder="Mật khẩu 3">
+  <div class=err>${msg}</div><button class=b style="background:#ff6b6b">Xóa vĩnh viễn</button><button type=button class=g id=bk>Hủy</button></form>`;
+  $("#bk").onclick=show;
+  $("#df").onsubmit=async e=>{e.preventDefault();const f=e.target,P=[f.a.value,f.b.value,f.c.value];
+    for(const k of[0,1,2])try{await si(aS,em(U.u,k),P[k])}catch(x){return delView("Mật khẩu "+(k+1)+" không đúng.")}
+    await signOut(aS);clearInterval(hbT);
+    try{
+      const cs=await getDocs(query(collection(dA,"chats"),where("members","array-contains",U.uid)));
+      for(const c of cs.docs){const g=c.data().group,ms=await getDocs(collection(dA,"chats",c.id,"messages"));
+        await Promise.all(ms.docs.filter(d=>!g||d.data().from===U.uid).map(d=>deleteDoc(d.ref)));
+        if(!g)await deleteDoc(c.ref)}
+      for(const p of["pres","tokens","reads","reg","users"])try{await deleteDoc(doc(dA,p,U.uid))}catch(x){}
+      for(const k of[1,2,0]){const x=await si(aS,em(U.u,k),P[k]);
+        if(k)try{await deleteDoc(doc(dS,"alias",x.user.uid))}catch(y){}
+        await deleteUser(x.user)}
+    }catch(x){return delView("Đã xảy ra lỗi khi xóa. Hãy thử lại.")}
+    sessionStorage.clear();try{await signOut(aA)}catch(x){}location.reload()};
 }
 async function push(){     // đăng ký máy này nhận thông báo (chỉ làm ở MK1)
   try{
@@ -148,11 +188,14 @@ async function contacts(m){
     m.querySelectorAll(".row").forEach(r=>r.onclick=()=>dm(r.dataset.i,r.dataset.n))});
 }
 function chats(m){
-  off=onSnapshot(query(collection(dA,"chats"),where("members","array-contains",U.uid)),s=>{
+  off=onSnapshot(query(collection(dA,"chats"),where("members","array-contains",U.uid)),async s=>{
     const L=s.docs.map(d=>({id:d.id,...d.data()})).filter(c=>vis(c.lt||0)).sort((a,b)=>(b.lt||0)-(a.lt||0));
-    m.innerHTML=`<div class=box><button class=b id=ng>+ Tạo nhóm</button></div>`+(L.map(c=>{
-      const t=c.group?c.title:Object.entries(c.names).find(([k])=>k!==U.uid)?.[1]||"Trò chuyện";
-      return `<div class=row data-i="${c.id}" data-t="${esc(t)}">${esc(t)}<small>${c.group?"Nhóm":"Cá nhân"}</small></div>`}).join("")||`<div class=empty>Chưa có cuộc trò chuyện nào.</div>`);
+    const N=await Promise.all(L.map(c=>mode===1&&c.lf&&c.lf!==U.uid&&(c.lt||0)>(RD[c.id]||0)
+      ?getCountFromServer(query(collection(dA,"chats",c.id,"messages"),where("t",">",RD[c.id]||0))).then(x=>x.data().count).catch(()=>1):0));
+    if(!m.isConnected||tab!=="c")return;
+    m.innerHTML=`<div class=box><button class=b id=ng>+ Tạo nhóm</button></div>`+(L.map((c,i)=>{
+      const t=c.group?c.title:Object.entries(c.names).find(([k])=>k!==U.uid)?.[1]||"Trò chuyện",n=N[i];
+      return `<div class="row${n?" un":""}" data-i="${c.id}" data-t="${esc(t)}">${n?`<span class=bd>${n}</span>`:""}${esc(t)}<small>${c.group?"Nhóm":"Cá nhân"}</small></div>`}).join("")||`<div class=empty>Chưa có cuộc trò chuyện nào.</div>`);
     $("#ng").onclick=newGroup;m.querySelectorAll(".row").forEach(r=>r.onclick=()=>chat(r.dataset.i,r.dataset.t))});
 }
 async function dm(id,name){
@@ -176,11 +219,11 @@ function chat(id,title){
   const col=collection(dA,"chats",id,"messages");
   off=onSnapshot(query(col,orderBy("t")),s=>{
     $("#ms").innerHTML=s.docs.map(d=>d.data()).filter(x=>vis(x.t)).map(x=>{const me=x.from===U.uid,r=mode===1&&x.flag&&!me;
-      return `<div class="m${me?" me":""}${r?" red":""}">${me?"":`<small>${esc(x.name)}</small>`}${r?"! ":""}${esc(x.text)}</div>`}).join("");
-    $("#m").scrollTop=1e9});
+      return `<div class="m${me?" me":""}${r?" red":""}">${me?"":`<small>${esc(x.name)}</small>`}${r?(x.k===2?"(SOS) ":"(!) "):""}${esc(x.text)}</div>`}).join("");
+    $("#m").scrollTop=1e9;if(mode===1)markRead(id)});
   $("#sf").onsubmit=async e=>{e.preventDefault();const t=e.target.t.value.trim();if(!t)return;e.target.t.value="";const n=Date.now();
-    await addDoc(col,{from:U.uid,name:U.name,text:t,t:n,flag:mode>1});
-    await updateDoc(doc(dA,"chats",id),{lt:n})};
+    await addDoc(col,{from:U.uid,name:U.name,text:t,t:n,flag:mode>1,k:mode});
+    await updateDoc(doc(dA,"chats",id),{lt:n,lf:U.uid});if(mode===1)markRead(id)};
 }
 
 /* ---------- Khởi động ---------- */
